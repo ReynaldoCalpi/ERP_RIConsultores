@@ -979,19 +979,19 @@ def render_inventarios():
                 file_name=f"reporte_inventario_{datetime.now().strftime('%Y%m%d')}.pdf",
                 mime="application/pdf",
             )
-        with c_i:
-    if st.button("🖨️ Vista Imprimible Inventario"):
-        render_bloque_impresion_html(
-            titulo="Reporte de Inventario y Respaldo Contable",
-            subtitulo=f"Fecha de corte: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
-            df_tabla=df_rep,
-            resumen_cards=[
-                ("Valuación Costo", f"${total_inv_fisico_costo:,.2f}"),
-                ("Saldo Contable (1110)", f"${saldo_contable_inv:,.2f}"),
-                ("Diferencia", f"${diferencia_respaldo:,.2f}"),
-            ],
-            altura=380,
-        )
+       with c_i:
+            if st.button("🖨️ Vista Imprimible Inventario"):
+                render_bloque_impresion_html(
+                    titulo="Reporte de Inventario y Respaldo Contable",
+                    subtitulo=f"Fecha de corte: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+                    df_tabla=df_rep,
+                    resumen_cards=[
+                        ("Valuación Costo", f"${total_inv_fisico_costo:,.2f}"),
+                        ("Saldo Contable (1110)", f"${saldo_contable_inv:,.2f}"),
+                        ("Diferencia", f"${diferencia_respaldo:,.2f}"),
+                    ],
+                    altura=380,
+                )
 
 
 def render_contabilidad():
