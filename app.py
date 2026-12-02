@@ -979,7 +979,7 @@ def render_inventarios():
                 file_name=f"reporte_inventario_{datetime.now().strftime('%Y%m%d')}.pdf",
                 mime="application/pdf",
             )
-       with c_i:
+        with c_i:
             if st.button("🖨️ Vista Imprimible Inventario"):
                 render_bloque_impresion_html(
                     titulo="Reporte de Inventario y Respaldo Contable",
