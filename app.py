@@ -111,11 +111,16 @@ def generar_pdf_bytes(titulo: str, subtitulo: str, lineas: list[str]) -> bytes:
     return pdf_full.encode("latin-1", errors="replace")
 
 
+from typing import List, Optional, Tuple
+import pandas as pd
+import streamlit as st
+
+
 def render_bloque_impresion_html(
     titulo: str,
     subtitulo: str,
-    df_tabla: pd.DataFrame | None = None,
-    resumen_cards: list[tuple[str, str]] | None = None,
+    df_tabla: Optional[pd.DataFrame] = None,
+    resumen_cards: Optional[List[Tuple[str, str]]] = None,
     altura: int = 380,
 ):
     """Renderiza una vista imprimible profesional con tarjetas de resumen y tabla HTML."""
@@ -132,6 +137,8 @@ def render_bloque_impresion_html(
         )
         cards_html = f'<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">{cards_items}</div>'
 
+    cols_moneda = ("$", "Debe", "Haber", "Saldo", "Total", "Diferencia", "Fondo", "Contado", "Costo", "Precio", "Gravado", "IVA", "Utilidad", "Ingresos", "Gastos")
+
     tabla_html = ""
     if df_tabla is not None and not df_tabla.empty:
         ths = "".join(
@@ -141,13 +148,18 @@ def render_bloque_impresion_html(
         trs_list = []
         for idx, (_, row) in enumerate(df_tabla.iterrows()):
             bg = "#FFFFFF" if idx % 2 == 0 else "#F8FAFC"
-            tds = "".join(
-                f"<td style='border: 1px solid #E2E8F0; padding: 5px 8px; font-size: 11px; color: #1F2937;'>"
-                f"{f'${val:,.2f}' if isinstance(val, (int, float)) and ('$' in str(col) or 'Debe' in str(col) or 'Haber' in str(col) or 'Saldo' in str(col) or 'Total' in str(col) or 'Diferencia' in str(col) or 'Fondo' in str(col) or 'Contado' in str(col)) else val}"
-                f"</td>"
-                for col, val in zip(df_tabla.columns, row)
-            )
-            trs_list.append(f"<tr style='background: {bg};'>{tds}</tr>")
+            tds_cells = []
+            for col, val in zip(df_tabla.columns, row):
+                if pd.isna(val):
+                    celda_str = ""
+                elif isinstance(val, (int, float)) and any(k in str(col) for k in cols_moneda):
+                    celda_str = f"${float(val):,.2f}"
+                else:
+                    celda_str = str(val)
+                tds_cells.append(
+                    f"<td style='border: 1px solid #E2E8F0; padding: 5px 8px; font-size: 11px; color: #1F2937;'>{celda_str}</td>"
+                )
+            trs_list.append(f"<tr style='background: {bg};'>{''.join(tds_cells)}</tr>")
         tabla_html = f"""
         <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; margin-top: 4px;">
