@@ -111,27 +111,77 @@ def generar_pdf_bytes(titulo: str, subtitulo: str, lineas: list[str]) -> bytes:
     return pdf_full.encode("latin-1", errors="replace")
 
 
-def render_bloque_impresion_html(titulo: str, subtitulo: str, filas_texto: list[str], altura: int = 320):
-    """Muestra un bloque HTML con botón de impresión del navegador para el reporte/partida."""
-    items_html = "".join(f"<div style='margin: 2px 0;'>{line}</div>" for line in filas_texto)
-    html = f"""
-    <div style="font-family: Arial, sans-serif; font-size: 12px; padding: 14px; border: 1px solid #D1D5DB; border-radius: 6px; background: #FFFFFF; color: #111827;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <div>
-                <h4 style="margin: 0; color: #1E3A8A;">{titulo}</h4>
-                <small style="color: #6B7280;">{subtitulo}</small>
+def render_bloque_impresion_html(
+    titulo: str,
+    subtitulo: str,
+    df_tabla: pd.DataFrame | None = None,
+    resumen_cards: list[tuple[str, str]] | None = None,
+    altura: int = 380,
+):
+    """Renderiza una vista imprimible profesional con tarjetas de resumen y tabla HTML."""
+    cards_html = ""
+    if resumen_cards:
+        cards_items = "".join(
+            f"""
+            <div style="flex: 1; min-width: 140px; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px 10px; background: #F9FAFB;">
+                <div style="font-size: 10px; color: #6B7280; text-transform: uppercase;">{etiqueta}</div>
+                <div style="font-size: 14px; font-weight: bold; color: #111827; margin-top: 2px;">{valor}</div>
             </div>
-            <button onclick="window.print()" style="padding: 6px 12px; background: #1E3A8A; color: white; border: none; border-radius: 4px; cursor: pointer;">
-                🖨️ Imprimir Vista
+            """
+            for etiqueta, valor in resumen_cards
+        )
+        cards_html = f'<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">{cards_items}</div>'
+
+    tabla_html = ""
+    if df_tabla is not None and not df_tabla.empty:
+        ths = "".join(
+            f"<th style='border: 1px solid #CBD5E1; background: #1E3A8A; color: #FFFFFF; padding: 6px 8px; text-align: left; font-size: 11px;'>{col}</th>"
+            for col in df_tabla.columns
+        )
+        trs_list = []
+        for idx, (_, row) in enumerate(df_tabla.iterrows()):
+            bg = "#FFFFFF" if idx % 2 == 0 else "#F8FAFC"
+            tds = "".join(
+                f"<td style='border: 1px solid #E2E8F0; padding: 5px 8px; font-size: 11px; color: #1F2937;'>"
+                f"{f'${val:,.2f}' if isinstance(val, (int, float)) and ('$' in str(col) or 'Debe' in str(col) or 'Haber' in str(col) or 'Saldo' in str(col) or 'Total' in str(col) or 'Diferencia' in str(col) or 'Fondo' in str(col) or 'Contado' in str(col)) else val}"
+                f"</td>"
+                for col, val in zip(df_tabla.columns, row)
+            )
+            trs_list.append(f"<tr style='background: {bg};'>{tds}</tr>")
+        tabla_html = f"""
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin-top: 4px;">
+                <thead><tr>{ths}</tr></thead>
+                <tbody>{''.join(trs_list)}</tbody>
+            </table>
+        </div>
+        """
+    else:
+        tabla_html = "<p style='color: #6B7280; font-size: 12px;'>No hay filas detalladas para mostrar en este reporte.</p>"
+
+    html = f"""
+    <style>
+        @media print {{
+            body {{ margin: 0; padding: 10px; }}
+            .no-print {{ display: none !important; }}
+            .print-container {{ border: none !important; padding: 0 !important; }}
+        }}
+    </style>
+    <div class="print-container" style="font-family: 'Segoe UI', Arial, sans-serif; padding: 16px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; color: #111827;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1E3A8A; padding-bottom: 10px; margin-bottom: 12px;">
+            <div>
+                <h3 style="margin: 0; color: #1E3A8A; font-size: 16px;">{titulo}</h3>
+                <div style="color: #4B5563; font-size: 12px; margin-top: 2px;">{subtitulo}</div>
+            </div>
+            <button class="no-print" onclick="window.print()" style="padding: 7px 14px; background: #1E3A8A; color: #FFFFFF; border: none; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                🖨️ Imprimir Reporte
             </button>
         </div>
-        <hr style="border: 0; border-top: 1px solid #E5E7EB; margin: 8px 0;">
-        <div style="font-family: monospace; font-size: 11px; max-height: 220px; overflow-y: auto;">
-            {items_html}
-        </div>
+        {cards_html}
+        {tabla_html}
     </div>
     """
-    st.components.v1.html(html, height=altura)
+    st.components.v1.html(html, height=altura, scrolling=True)
 
 
 # --- CONECTOR BASE PARA FUTURA API DE FACTURACIÓN ELECTRÓNICA (MH EL SALVADOR) ---
